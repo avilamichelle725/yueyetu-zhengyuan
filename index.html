@@ -579,6 +579,12 @@ function famOf(q, o) { return (q + 2 * o + (q >= 8 ? 1 : 0)) % 8;}
 
 /* ============ 计分（双层，与模拟一致） ============ */
 function computeResult(answers) {
+var clean = [];
+for (var qi = 0; qi < 16; qi++) {
+var av = answers[qi];
+clean.push(av === 0 || av === 1 || av === 2 || av === 3 ? av : 0);
+}
+answers = clean;
 var famVotes = [0, 0, 0, 0, 0, 0, 0, 0], famLast = [-1, -1, -1, -1, -1, -1, -1, -1];
 var globVar = [0, 0, 0, 0, 0, 0];
 var sum = 0;
@@ -620,7 +626,7 @@ top3: order.slice(0, 3), second: famVotes[order[1]], winQs: winQs};
 }
 
 /* ============ 流程 ============ */
-var answers = [], cur = 0, lastResult = null;
+var answers = [], cur = 0, lastResult = null, advancing = false;
 var $ = function (id) { return document.getElementById(id);};
 function show(id) {
 ["s-home", "s-quiz", "s-reveal", "s-result"].forEach(function (s) { $(s).classList.toggle("on", s === id);});
@@ -631,6 +637,7 @@ var t = $("toast"); t.textContent = msg; t.classList.add("on");
 setTimeout(function () { t.classList.remove("on");}, 2400);
 }
 function renderQ() {
+advancing = false;
 var item = QUESTIONS[cur];
 $("qNow").textContent = cur + 1;
 $("qPct").textContent = Math.round((cur + 1) / 16 * 100) + "%";
@@ -645,6 +652,8 @@ return '<button class="opt' + (answers[cur] === o? " picked": "") + '" data-o="'
 }).join("");
 Array.prototype.forEach.call($("qOpts").children, function (btn) {
 btn.addEventListener("click", function () {
+if (advancing) return;
+advancing = true;
 answers[cur] = parseInt(btn.getAttribute("data-o"), 10);
 Array.prototype.forEach.call($("qOpts").children, function (b) { b.classList.remove("picked");});
 btn.classList.add("picked");
@@ -662,8 +671,15 @@ var i = 0;
 var timer = setInterval(function () {
 i++;
 if (i < texts.length) $("revealText").textContent = texts[i];
-else { clearInterval(timer); renderResult();}
+else { clearInterval(timer); showResultSafe();}
 }, 750);
+setTimeout(function () {
+if (!$("s-result").classList.contains("on")) showResultSafe();
+}, 4000);
+}
+function showResultSafe() {
+try { renderResult();}
+catch (e) { show("s-result");}
 }
 function barRow(nm, val, max, suffix) {
 var pct = Math.max(4, Math.round(val / max * 100));
@@ -691,7 +707,7 @@ $("rWarn").textContent = fam.warn;
 
 /* 七框 */
 var top2 = r.winQs.slice(0, 2).map(function (q) {
-return '<div class="cite">第 ' + (q + 1) + ' 题，你选了「' + QUESTIONS[q].opts[answers[q]] + "」</div>";
+return '<div class="cite">第 ' + (q + 1) + ' 题，你选了「' + (QUESTIONS[q].opts[answers[q]] || QUESTIONS[q].opts[0]) + "」</div>";
 }).join("");
 var consistency = Math.round(r.famVotes[r.fam] / 16 * 100);
 var confidence = Math.max(52, Math.min(96, 58 + (r.famVotes[r.fam] - r.second) * 11));
