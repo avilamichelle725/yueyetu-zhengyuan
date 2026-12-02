@@ -1,0 +1,24 @@
+name: Replace index.html
+
+on:
+  push:
+    paths:
+      - '.github/workflows/replace-index.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html with compressed version
+        run: |
+          git rm index.html
+          git mv ni-hui-yi-shen-me-fang-shi-yu-dao-ni-de-zheng-yuan.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Replace index.html with compressed version"
+          git push
